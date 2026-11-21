@@ -115,7 +115,11 @@ public class Token {
     }
 
     public Token nextPosition() {
-        return new Token(stream, stop + 1, line, column, type, "");
+        Token token = new Token(stream, stop + 1);
+        token.line = line;
+        token.column = column + (stop - start) + 1;
+        token.text = "";
+        return token;
     }
 
     public boolean equals(String text, boolean caseSensitive) {
@@ -132,10 +136,9 @@ public class Token {
         if (this == obj) {
             return true;
         }
-        if (!(obj instanceof Token)) {
+        if (!(obj instanceof Token other)) {
             return false;
         }
-        Token other = (Token) obj;
         return type == other.type && start == other.start && stop == other.stop;
     }
 

@@ -713,7 +713,7 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
             token = sourceLine.skipCommentsAndGetNextToken();
             if ("#".equals(token.getText())) {
                 if (!sourceLine.hasMoreTokens()) {
-                    logMessage(new CompilerException("expecting expression", token.stop + 1));
+                    logMessage(new CompilerException("expecting expression", token.nextPosition()));
                     break;
                 }
                 Spin2ExpressionBuilder builder = new Spin2ExpressionBuilder(scope, true);
@@ -739,7 +739,7 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
 
                 if ("[".equals(token.getText())) {
                     if (!sourceLine.hasMoreTokens()) {
-                        logMessage(new CompilerException("expecting expression", token.stop + 1));
+                        logMessage(new CompilerException("expecting expression", token.nextPosition()));
                         break;
                     }
                     builder = new Spin2ExpressionBuilder(scope, true);
@@ -777,7 +777,7 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
             }
             else if ("struct".equalsIgnoreCase(token.getText())) {
                 if (!sourceLine.hasMoreTokens()) {
-                    logMessage(new CompilerException("expecting identifier", token.stop + 1));
+                    logMessage(new CompilerException("expecting identifier", token.nextPosition()));
                     break;
                 }
                 Token identifier = sourceLine.skipCommentsAndGetNextToken();
@@ -932,14 +932,14 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
 
     void compileStruct(Token identifier, SourceLine sourceLine) {
         if (!sourceLine.hasMoreTokens()) {
-            logMessage(new CompilerException("expecting '(' or '='", identifier.stop + 1));
+            logMessage(new CompilerException("expecting '(' or '='", identifier.nextPosition()));
             return;
         }
 
         Token token = sourceLine.skipCommentsAndGetNextToken();
         if ("(".equals(token.getText())) {
             if (!sourceLine.hasMoreTokens()) {
-                logMessage(new CompilerException("expecting identifier", token.stop + 1));
+                logMessage(new CompilerException("expecting identifier", token.nextPosition()));
                 return;
             }
 
@@ -959,7 +959,7 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
 
                     Token bitfieldIdentifier = new Token(token.getStream(), token.start + dot + 1, token.line, token.column + dot + 1, Token.KEYWORD, token.getText().substring(dot + 1));
                     if (!sourceLine.hasMoreTokens()) {
-                        throw new CompilerException("expecting bitfield expression", bitfieldIdentifier.stop + 1);
+                        throw new CompilerException("expecting bitfield expression", bitfieldIdentifier.nextPosition());
                     }
                     token = sourceLine.skipCommentsAndGetNextToken();
                     if (!"[".equals(token.getText())) {
@@ -978,7 +978,7 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                             builder.addToken(token);
                         }
                         if (!"]".equals(token.getText())) {
-                            logMessage(new CompilerException("expecting ']'", token.stop + 1));
+                            logMessage(new CompilerException("expecting ']'", token.nextPosition()));
                         }
                         else if (builder.getTokenCount() == 0) {
                             logMessage(new CompilerException("expecting expression", token));
@@ -1034,7 +1034,7 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
 
                             Token bitfieldIdentifier = new Token(token.getStream(), token.start + dot + 1, token.line, token.column + dot + 1, Token.KEYWORD, token.getText().substring(dot + 1));
                             if (!sourceLine.hasMoreTokens()) {
-                                throw new CompilerException("expecting bitfield expression", bitfieldIdentifier.stop + 1);
+                                throw new CompilerException("expecting bitfield expression", bitfieldIdentifier.nextPosition());
                             }
                             token = sourceLine.skipCommentsAndGetNextToken();
                             if (!"[".equals(token.getText())) {
@@ -1053,7 +1053,7 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                                     builder.addToken(token);
                                 }
                                 if (!"]".equals(token.getText())) {
-                                    logMessage(new CompilerException("expecting ']'", token.stop + 1));
+                                    logMessage(new CompilerException("expecting ']'", token.nextPosition()));
                                 }
                                 else if (builder.getTokenCount() == 0) {
                                     logMessage(new CompilerException("expecting expression", token));
@@ -1133,7 +1133,7 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                     break;
                 }
                 if (!",".equals(token.getText())) {
-                    logMessage(new CompilerException("expecting ',' or ')'", token.stop + 1));
+                    logMessage(new CompilerException("expecting ',' or ')'", token.nextPosition()));
                     break;
                 }
             }
@@ -1263,7 +1263,7 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                     if (valid) {
                         type = token;
                         if (!iter.hasNext()) {
-                            logMessage(new CompilerException("expecting identifier", token.stop + 1));
+                            logMessage(new CompilerException("expecting identifier", token.nextPosition()));
                             return;
                         }
                         token = iter.next();
@@ -1286,7 +1286,7 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                                 logMessage(new CompilerException("syntax error", token));
                             }
                             if (!iter.hasNext()) {
-                                throw new CompilerException("expecting expression", token.stop + 1);
+                                throw new CompilerException("expecting expression", token.nextPosition());
                             }
                             Spin2ExpressionBuilder builder = new Spin2ExpressionBuilder(scope);
                             while (iter.hasNext()) {
@@ -1313,7 +1313,7 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                                 builder.addToken(token);
                             }
                             if (!"]".equals(token.getText())) {
-                                throw new CompilerException("expecting ']'", token.stop + 1);
+                                throw new CompilerException("expecting ']'", token.nextPosition());
                             }
                         }
                     }
@@ -1345,7 +1345,7 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                         throw new CompilerException("expecting ',' or end of line", token);
                     }
                     if (!iter.hasNext()) {
-                        throw new CompilerException("expecting identifier", token.stop + 1);
+                        throw new CompilerException("expecting identifier", token.nextPosition());
                     }
                     token = iter.next();
 
@@ -1417,14 +1417,14 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
         Expression count = new NumberLiteral(1);
 
         if (!sourceLine.hasMoreTokens()) {
-            logMessage(new CompilerException("expecting ':' or '['", nameToken.stop + 1));
+            logMessage(new CompilerException("expecting ':' or '['", nameToken.nextPosition()));
             return;
         }
         token = sourceLine.skipCommentsAndGetNextToken();
 
         if ("[".equals(token.getText())) {
             if (!sourceLine.hasMoreTokens()) {
-                logMessage(new CompilerException("expecting expression", token.stop + 1));
+                logMessage(new CompilerException("expecting expression", token.nextPosition()));
                 return;
             }
             Spin2ExpressionBuilder builder = new Spin2ExpressionBuilder(scope);
@@ -1452,7 +1452,7 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                 logMessage(new CompilerException(e, builder.getTokens()));
             }
             if (!sourceLine.hasMoreTokens()) {
-                logMessage(new CompilerException("expecting ':'", token.stop + 1));
+                logMessage(new CompilerException("expecting ':'", token.nextPosition()));
                 return;
             }
             token = sourceLine.skipCommentsAndGetNextToken();
@@ -1463,7 +1463,7 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
             return;
         }
         if (!sourceLine.hasMoreTokens()) {
-            logMessage(new CompilerException("expecting object file name", token.stop + 1));
+            logMessage(new CompilerException("expecting object file name", token.nextPosition()));
             return;
         }
         Token fileToken = sourceLine.skipCommentsAndGetNextToken();
@@ -1481,7 +1481,7 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                 return;
             }
             if (!sourceLine.hasMoreTokens()) {
-                logMessage(new CompilerException("expecting parameter name", token.stop + 1));
+                logMessage(new CompilerException("expecting parameter name", token.nextPosition()));
             }
             while (sourceLine.hasMoreTokens()) {
                 token = sourceLine.skipCommentsAndGetNextToken();
@@ -1492,7 +1492,7 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
 
                 String identifier = token.getText();
                 if (!sourceLine.hasMoreTokens()) {
-                    logMessage(new CompilerException("expecting '='", token.stop + 1));
+                    logMessage(new CompilerException("expecting '='", token.nextPosition()));
                     break;
                 }
                 token = sourceLine.skipCommentsAndGetNextToken();
@@ -1510,7 +1510,7 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                         builder.addToken(sourceLine.skipCommentsAndGetNextToken());
                     }
                     if (builder.getTokenCount() == 0) {
-                        logMessage(new CompilerException("expecting expression", token.stop + 1));
+                        logMessage(new CompilerException("expecting expression", token.nextPosition()));
                         return;
                     }
                     Expression expression = builder.getExpression();
@@ -1525,7 +1525,7 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                     token = sourceLine.skipCommentsAndGetNextToken();
                     if (",".equals(token.getText())) {
                         if (!sourceLine.hasMoreTokens()) {
-                            logMessage(new CompilerException("expecting parameter name", token.stop + 1));
+                            logMessage(new CompilerException("expecting parameter name", token.nextPosition()));
                         }
                     }
                     else {

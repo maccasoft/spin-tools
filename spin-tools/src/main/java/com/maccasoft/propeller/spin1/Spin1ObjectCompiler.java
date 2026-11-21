@@ -588,7 +588,7 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
             token = sourceLine.skipCommentsAndGetNextToken();
             if ("#".equals(token.getText())) {
                 if (!sourceLine.hasMoreTokens()) {
-                    logMessage(new CompilerException("expecting expression", token.stop + 1));
+                    logMessage(new CompilerException("expecting expression", token.nextPosition()));
                     break;
                 }
                 Spin1ExpressionBuilder builder = new Spin1ExpressionBuilder(scope, true);
@@ -615,7 +615,7 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
 
                 if ("[".equals(token.getText())) {
                     if (!sourceLine.hasMoreTokens()) {
-                        logMessage(new CompilerException("expecting expression", token.stop + 1));
+                        logMessage(new CompilerException("expecting expression", token.nextPosition()));
                         break;
                     }
                     builder = new Spin1ExpressionBuilder(scope, true);
@@ -818,7 +818,7 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
                         if ("[".equals(token.getText())) {
                             token = iter.next();
                             if (!iter.hasNext()) {
-                                throw new CompilerException("expecting expression", token.stop + 1);
+                                throw new CompilerException("expecting expression", token.nextPosition());
                             }
                             Spin1ExpressionBuilder builder = new Spin1ExpressionBuilder(scope);
                             while (iter.hasNext()) {
@@ -845,7 +845,7 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
                                 builder.addToken(token);
                             }
                             if (!"]".equals(token.getText())) {
-                                throw new CompilerException("expecting ']'", token.stop + 1);
+                                throw new CompilerException("expecting ']'", token.nextPosition());
                             }
                         }
                     }
@@ -868,7 +868,7 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
                         throw new CompilerException("expecting ',' or end of line", token);
                     }
                     if (!iter.hasNext()) {
-                        throw new CompilerException("expecting identifier", token.stop + 1);
+                        throw new CompilerException("expecting identifier", token.nextPosition());
                     }
                     token = iter.next();
 
@@ -899,14 +899,14 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
         Expression count = new NumberLiteral(1);
 
         if (!sourceLine.hasMoreTokens()) {
-            logMessage(new CompilerException("expecting ':' or '['", nameToken.stop + 1));
+            logMessage(new CompilerException("expecting ':' or '['", nameToken.nextPosition()));
             return;
         }
         token = sourceLine.skipCommentsAndGetNextToken();
 
         if ("[".equals(token.getText())) {
             if (!sourceLine.hasMoreTokens()) {
-                logMessage(new CompilerException("expecting expression", token.stop + 1));
+                logMessage(new CompilerException("expecting expression", token.nextPosition()));
                 return;
             }
 
@@ -936,7 +936,7 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
             }
 
             if (!sourceLine.hasMoreTokens()) {
-                logMessage(new CompilerException("expecting ':'", token.stop + 1));
+                logMessage(new CompilerException("expecting ':'", token.nextPosition()));
                 return;
             }
             token = sourceLine.skipCommentsAndGetNextToken();
@@ -947,7 +947,7 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
             return;
         }
         if (!sourceLine.hasMoreTokens()) {
-            logMessage(new CompilerException("expecting object file name", token.stop + 1));
+            logMessage(new CompilerException("expecting object file name", token.nextPosition()));
             return;
         }
         Token fileToken = sourceLine.skipCommentsAndGetNextToken();
