@@ -57,18 +57,7 @@ public class Tjz extends Spin2PAsmInstructionFactory {
             value = cz.setValue(value, 0b10);
             value = i.setBoolean(value, src.isLiteral());
             value = d.setValue(value, getDst(dst, false));
-
-            int offset = src.getInteger();
-            if (src.isLiteral()) {
-                offset -= context.getInteger("$");
-                if (src.getInteger() >= 0x400) {
-                    offset /= 4;
-                }
-                offset--;
-            }
-            value = s.setValue(value, offset);
-
-            return src.isLongLiteral() ? getBytes(encodeAugs(condition, offset), value) : getBytes(value);
+            return encodeRelativeJump(value, condition, src);
         }
 
     }
