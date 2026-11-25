@@ -159,6 +159,10 @@ public class Spin1TreeBuilder {
         return tokens;
     }
 
+    public boolean isEmpty() {
+        return tokens.isEmpty();
+    }
+
     public Spin1StatementNode getRoot() {
         Spin1StatementNode node = parseLevel(parseAtom(), 0);
 
@@ -240,7 +244,7 @@ public class Spin1TreeBuilder {
     Spin1StatementNode parseAtom() {
         Token token = peek();
         if (token == null) {
-            throw new CompilerException("expecting operand", tokens.get(tokens.size() - 1));
+            throw new CompilerException("expecting operand", tokens.getLast());
         }
 
         if ("(".equals(token.getText())) {
@@ -248,7 +252,7 @@ public class Spin1TreeBuilder {
             Spin1StatementNode node = parseLevel(parseAtom(), 0);
             token = next();
             if (token == null || !")".equals(token.getText())) {
-                throw new CompilerException("expecting )", token == null ? tokens.get(tokens.size() - 1) : token);
+                throw new CompilerException("expecting )", token == null ? tokens.getLast() : token);
             }
             return node;
         }
@@ -258,7 +262,7 @@ public class Spin1TreeBuilder {
             Spin1StatementNode node = parseLevel(parseAtom(), 0);
             token = next();
             if (token == null || !"]".equals(token.getText())) {
-                throw new CompilerException("expecting ]", token == null ? tokens.get(tokens.size() - 1) : token);
+                throw new CompilerException("expecting ]", token == null ? tokens.getLast() : token);
             }
             return node;
         }
@@ -266,7 +270,7 @@ public class Spin1TreeBuilder {
         if ("@".equals(token.getText()) || "@@".equals(token.getText()) || "@@@".equals(token.getText())) {
             Token first = next();
             if ((token = peek()) == null) {
-                throw new CompilerException("syntax error", tokens.get(tokens.size() - 1));
+                throw new CompilerException("syntax error", tokens.getLast());
             }
             if (token.type != Token.KEYWORD) {
                 throw new CompilerException("expecting variable", token);
@@ -302,7 +306,7 @@ public class Spin1TreeBuilder {
                     node.addChild(new Spin1StatementNode.Index(parseLevel(parseAtom(), 0)));
                     token = next();
                     if (token == null || !"]".equals(token.getText())) {
-                        throw new CompilerException("expecting ]", token == null ? tokens.get(tokens.size() - 1) : token);
+                        throw new CompilerException("expecting ]", token == null ? tokens.getLast() : token);
                     }
                     if (peek() == null) {
                         return node;
@@ -324,7 +328,7 @@ public class Spin1TreeBuilder {
                         node.addChild(new Spin1StatementNode.Index(parseLevel(parseAtom(), 0)));
                         token = next();
                         if (token == null || !"]".equals(token.getText())) {
-                            throw new CompilerException("expecting ]", token == null ? tokens.get(tokens.size() - 1) : token);
+                            throw new CompilerException("expecting ]", token == null ? tokens.getLast() : token);
                         }
                         if (peek() == null) {
                             return node;
@@ -354,7 +358,7 @@ public class Spin1TreeBuilder {
                         }
                         token = next();
                         if (token == null) {
-                            throw new CompilerException("expecting )", tokens.get(tokens.size() - 1));
+                            throw new CompilerException("expecting )", tokens.getLast());
                         }
                         if (")".equals(token.getText())) {
                             return node;

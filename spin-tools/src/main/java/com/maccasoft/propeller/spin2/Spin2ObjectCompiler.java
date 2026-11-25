@@ -2087,11 +2087,17 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                 line = new Spin2MethodLine(context, parent, token.getText(), node);
                 if (iter.hasNext()) {
                     Spin2TreeBuilder builder = new Spin2TreeBuilder(context);
-                    while (iter.hasNext()) {
-                        builder.addToken(iter.next());
+                    try {
+                        while (iter.hasNext()) {
+                            builder.addToken(iter.next());
+                        }
+                        line.addSource(compileConstantExpression(context, method, builder.getRoot()));
+                        line.addSource(new Bytecode(line.getScope(), Spin2Bytecode.bc_abort_arg, text.toUpperCase()));
+                    } catch (CompilerException e) {
+                        throw e;
+                    } catch (Exception e) {
+                        throw new CompilerException(e.getMessage(), builder.getTokens());
                     }
-                    line.addSource(compileConstantExpression(context, method, builder.getRoot()));
-                    line.addSource(new Bytecode(line.getScope(), Spin2Bytecode.bc_abort_arg, text.toUpperCase()));
                 }
                 else {
                     line.addSource(new Bytecode(line.getScope(), Spin2Bytecode.bc_abort_0, text.toUpperCase()));
@@ -2100,12 +2106,21 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
             else if ("IF".equals(text) || "IFNOT".equals(text)) {
                 line = new Spin2MethodLine(context, parent, token.getText(), node);
 
-                Spin2TreeBuilder builder = new Spin2TreeBuilder(context);
-                while (iter.hasNext()) {
-                    builder.addToken(iter.next());
+                if (!iter.hasNext()) {
+                    throw new CompilerException("expecting expression", token.nextPosition());
                 }
-                Spin2StatementNode statementNode = builder.getRoot();
-                line.addSource(compileConstantExpression(context, method, statementNode));
+
+                Spin2TreeBuilder builder = new Spin2TreeBuilder(context);
+                try {
+                    while (iter.hasNext()) {
+                        builder.addToken(iter.next());
+                    }
+                    line.addSource(compileConstantExpression(context, method, builder.getRoot()));
+                } catch (CompilerException e) {
+                    throw e;
+                } catch (Exception e) {
+                    throw new CompilerException(e.getMessage(), builder.getTokens());
+                }
 
                 Spin2MethodLine falseLine = new Spin2MethodLine(context);
                 if ("IF".equals(text)) {
@@ -2129,19 +2144,31 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                 Spin2MethodLine falseLine = new Spin2MethodLine(context);
                 Spin2MethodLine exitLine = previousLine.getChilds().remove(previousLine.getChilds().size() - 1);
 
+                Spin2TreeBuilder builder = new Spin2TreeBuilder(context);
+                while (iter.hasNext()) {
+                    builder.addToken(iter.next());
+                }
+
                 if ("ELSEIF".equals(text) || "ELSEIFNOT".equals(text)) {
-                    Spin2TreeBuilder builder = new Spin2TreeBuilder(context);
-                    while (iter.hasNext()) {
-                        builder.addToken(iter.next());
+                    if (builder.isEmpty()) {
+                        throw new CompilerException("expecting expression", token.nextPosition());
                     }
-                    Spin2StatementNode statementNode = builder.getRoot();
-                    line.addSource(compileConstantExpression(context, method, statementNode));
-                    if ("ELSEIF".equals(text)) {
-                        line.addSource(new Jz(line.getScope(), new ContextLiteral(falseLine.getScope())));
+                    try {
+                        line.addSource(compileConstantExpression(context, method, builder.getRoot()));
+                        if ("ELSEIF".equals(text)) {
+                            line.addSource(new Jz(line.getScope(), new ContextLiteral(falseLine.getScope())));
+                        }
+                        else {
+                            line.addSource(new Jnz(line.getScope(), new ContextLiteral(falseLine.getScope())));
+                        }
+                    } catch (CompilerException e) {
+                        throw e;
+                    } catch (Exception e) {
+                        throw new CompilerException(e.getMessage(), builder.getTokens());
                     }
-                    else {
-                        line.addSource(new Jnz(line.getScope(), new ContextLiteral(falseLine.getScope())));
-                    }
+                }
+                else if (!builder.isEmpty()) {
+                    throw new CompilerException("expecting end of line", builder.getTokens());
                 }
 
                 line.addChilds(compileStatement(new Context(context), method, line, node));
@@ -2157,20 +2184,26 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
 
                 if (iter.hasNext()) {
                     Spin2TreeBuilder builder = new Spin2TreeBuilder(context);
-                    while (iter.hasNext()) {
-                        builder.addToken(iter.next());
-                    }
-                    Spin2StatementNode statementNode = builder.getRoot();
-                    line.addSource(compileConstantExpression(line.getScope(), method, statementNode));
-                    line.addSource(new Bytecode(line.getScope(), Spin2Bytecode.bc_return_args, text));
-                    if (statementNode.getReturnLongs() < method.getReturnLongs()) {
-                        logMessage(new CompilerException("not enough return values", statementNode.getTokens()));
-                    }
-                    else if (statementNode.getReturnLongs() > method.getReturnLongs()) {
-                        logMessage(new CompilerException("too many return values", statementNode.getTokens()));
-                    }
-                    for (LocalVariable var : method.getReturns()) {
-                        var.setCalledBy(method);
+                    try {
+                        while (iter.hasNext()) {
+                            builder.addToken(iter.next());
+                        }
+                        Spin2StatementNode statementNode = builder.getRoot();
+                        line.addSource(compileConstantExpression(line.getScope(), method, statementNode));
+                        line.addSource(new Bytecode(line.getScope(), Spin2Bytecode.bc_return_args, text));
+                        if (statementNode.getReturnLongs() < method.getReturnLongs()) {
+                            logMessage(new CompilerException("not enough return values", statementNode.getTokens()));
+                        }
+                        else if (statementNode.getReturnLongs() > method.getReturnLongs()) {
+                            logMessage(new CompilerException("too many return values", statementNode.getTokens()));
+                        }
+                        for (LocalVariable var : method.getReturns()) {
+                            var.setCalledBy(method);
+                        }
+                    } catch (CompilerException e) {
+                        throw e;
+                    } catch (Exception e) {
+                        throw new CompilerException(e.getMessage(), builder.getTokens());
                     }
                 }
                 else {
@@ -2190,11 +2223,19 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                         line.setData("next", line);
 
                         Spin2TreeBuilder builder = new Spin2TreeBuilder(context);
-                        while (iter.hasNext()) {
-                            builder.addToken(iter.next());
+                        try {
+                            while (iter.hasNext()) {
+                                builder.addToken(iter.next());
+                            }
+                            if (builder.isEmpty()) {
+                                throw new CompilerException("expecting expression", token.nextPosition());
+                            }
+                            line.addSource(compileBytecodeExpression(line.getScope(), method, builder.getRoot(), true));
+                        } catch (CompilerException e) {
+                            throw e;
+                        } catch (Exception e) {
+                            throw new CompilerException(e.getMessage(), builder.getTokens());
                         }
-                        Spin2StatementNode statementNode = builder.getRoot();
-                        line.addSource(compileConstantExpression(line.getScope(), method, statementNode));
 
                         if ("WHILE".equalsIgnoreCase(token.getText())) {
                             line.addSource(new Jz(line.getScope(), new ContextLiteral(quitLine.getScope())));
@@ -2210,137 +2251,238 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                         line.addChild(loopLine);
                     }
                     else {
-                        Spin2StatementNode counter = null;
-                        Spin2StatementNode from = null;
-                        Spin2StatementNode to = null;
-                        Spin2StatementNode step = null;
-                        Spin2StatementNode with = null;
-
                         Spin2TreeBuilder builder = new Spin2TreeBuilder(context);
-                        builder.addToken(token);
-                        while (iter.hasNext()) {
-                            token = iter.next();
-                            if ("FROM".equalsIgnoreCase(token.getText()) || "WITH".equalsIgnoreCase(token.getText())) {
+                        while (true) {
+                            if ("FROM".equalsIgnoreCase(token.getText()) || "TO".equalsIgnoreCase(token.getText()) || "STEP".equalsIgnoreCase(token.getText()) || "WITH".equalsIgnoreCase(
+                                token.getText())) {
                                 break;
                             }
                             builder.addToken(token);
+                            if (!iter.hasNext()) {
+                                break;
+                            }
+                            token = iter.next();
                         }
-                        counter = builder.getRoot();
 
                         if ("FROM".equalsIgnoreCase(token.getText())) {
-                            builder = new Spin2TreeBuilder(context);
-                            while (iter.hasNext()) {
-                                token = iter.next();
-                                if ("TO".equalsIgnoreCase(token.getText())) {
-                                    break;
-                                }
-                                builder.addToken(token);
-                            }
-                            from = builder.getRoot();
+                            Spin2StatementNode counter = null;
+                            Spin2StatementNode from = null;
+                            Spin2StatementNode to = null;
+                            Spin2StatementNode step = null;
 
-                            if ("TO".equalsIgnoreCase(token.getText())) {
-                                builder = new Spin2TreeBuilder(context);
+                            try {
+                                if (builder.isEmpty()) {
+                                    throw new CompilerException("expecting variable", node.getStartToken().nextPosition());
+                                }
+                                counter = builder.getRoot();
+
+                                int idx = 0;
+                                if (idx < counter.getChildCount() && !(counter.getChild(idx++) instanceof Spin2StatementNode.Index)) {
+                                    throw new CompilerException("syntax error", builder.getTokens());
+                                }
+                                if (idx < counter.getChildCount() && !(counter.getChild(idx++) instanceof Spin2StatementNode.Index)) {
+                                    throw new CompilerException("syntax error", builder.getTokens());
+                                }
+                                if (idx < counter.getChildCount()) {
+                                    throw new CompilerException("syntax error", builder.getTokens());
+                                }
+                            } catch (CompilerException e) {
+                                counter = null;
+                                logMessage(e);
+                            } catch (Exception e) {
+                                counter = null;
+                                logMessage(new CompilerException(e.getMessage(), builder.getTokens()));
+                            }
+
+                            builder = new Spin2TreeBuilder(context);
+                            try {
+                                Token startToken = token;
                                 while (iter.hasNext()) {
                                     token = iter.next();
-                                    if ("STEP".equalsIgnoreCase(token.getText())) {
+                                    if ("TO".equalsIgnoreCase(token.getText()) || "STEP".equalsIgnoreCase(token.getText())) {
                                         break;
                                     }
                                     builder.addToken(token);
                                 }
-                                to = builder.getRoot();
+                                if (builder.isEmpty()) {
+                                    throw new CompilerException("expecting expression", startToken.nextPosition());
+                                }
+                                from = builder.getRoot();
+                            } catch (CompilerException e) {
+                                logMessage(e);
+                            } catch (Exception e) {
+                                logMessage(new CompilerException(e.getMessage(), builder.getTokens()));
+                            }
+
+                            if ("TO".equalsIgnoreCase(token.getText())) {
+                                builder = new Spin2TreeBuilder(context);
+                                try {
+                                    Token startToken = token;
+                                    while (iter.hasNext()) {
+                                        token = iter.next();
+                                        if ("STEP".equalsIgnoreCase(token.getText())) {
+                                            break;
+                                        }
+                                        builder.addToken(token);
+                                    }
+                                    if (builder.isEmpty()) {
+                                        throw new CompilerException("expecting expression", startToken.nextPosition());
+                                    }
+                                    to = builder.getRoot();
+                                } catch (CompilerException e) {
+                                    logMessage(e);
+                                } catch (Exception e) {
+                                    logMessage(new CompilerException(e.getMessage(), builder.getTokens()));
+                                }
 
                                 if ("STEP".equalsIgnoreCase(token.getText())) {
                                     builder = new Spin2TreeBuilder(context);
-                                    while (iter.hasNext()) {
-                                        builder.addToken(iter.next());
+                                    try {
+                                        while (iter.hasNext()) {
+                                            builder.addToken(iter.next());
+                                        }
+                                        if (builder.isEmpty()) {
+                                            throw new CompilerException("expecting expression", token.nextPosition());
+                                        }
+                                        step = builder.getRoot();
+                                    } catch (CompilerException e) {
+                                        logMessage(e);
+                                    } catch (Exception e) {
+                                        logMessage(new CompilerException(e.getMessage(), builder.getTokens()));
                                     }
-                                    step = builder.getRoot();
+                                }
+
+                                if (counter != null && from != null && to != null) {
+                                    line.setData("pop", 16);
+
+                                    Spin2MethodLine loopLine = new Spin2MethodLine(context);
+
+                                    line.addSource(new Address(line.getScope(), new ContextLiteral(loopLine.getScope())));
+
+                                    line.addSource(compileConstantExpression(line.getScope(), method, to));
+                                    if (step != null) {
+                                        line.addSource(compileConstantExpression(line.getScope(), method, step));
+                                    }
+                                    line.addSource(compileConstantExpression(line.getScope(), method, from));
+
+                                    try {
+                                        line.addSource(leftAssign(context, method, counter, true, false));
+                                    } catch (CompilerException e) {
+                                        logMessage(e);
+                                    } catch (Exception e) {
+                                        logMessage(new CompilerException(e, counter.getTokens()));
+                                    }
+                                    line.addSource(new Bytecode(line.getScope(), step != null ? Spin2Bytecode.bc_repeat_var_init : Spin2Bytecode.bc_repeat_var_init_1, "REPEAT"));
+
+                                    Spin2MethodLine nextLine = new Spin2MethodLine(context);
+                                    line.setData("next", nextLine);
+
+                                    line.addChild(loopLine);
+                                    line.addChilds(compileStatement(new Context(context), method, line, node));
+
+                                    try {
+                                        nextLine.addSource(leftAssign(context, method, counter, true, false));
+                                    } catch (CompilerException e) {
+                                        logMessage(e);
+                                    } catch (Exception e) {
+                                        logMessage(new CompilerException(e, counter.getTokens()));
+                                    }
+                                    nextLine.addSource(new Bytecode(line.getScope(), Spin2Bytecode.bc_repeat_var_loop, "REPEAT_LOOP"));
+                                    line.addChild(nextLine);
                                 }
                             }
                         }
                         else if ("WITH".equalsIgnoreCase(token.getText())) {
+                            Spin2StatementNode counter = null;
+                            Spin2StatementNode with = null;
+
+                            try {
+                                if (builder.isEmpty()) {
+                                    throw new CompilerException("expecting expression", node.getStartToken().nextPosition());
+                                }
+                                counter = builder.getRoot();
+                            } catch (CompilerException e) {
+                                logMessage(e);
+                            } catch (Exception e) {
+                                logMessage(new CompilerException(e.getMessage(), builder.getTokens()));
+                            }
+
                             builder = new Spin2TreeBuilder(context);
-                            while (iter.hasNext()) {
-                                builder.addToken(iter.next());
-                            }
-                            with = builder.getRoot();
-                            if (with.getChildCount() != 0) {
-                                throw new CompilerException("syntax error", builder.getTokens());
-                            }
-                        }
-
-                        if (from != null && to != null) {
-                            line.setData("pop", Integer.valueOf(16));
-
-                            Spin2MethodLine loopLine = new Spin2MethodLine(context);
-
-                            line.addSource(new Address(line.getScope(), new ContextLiteral(loopLine.getScope())));
-
-                            line.addSource(compileConstantExpression(line.getScope(), method, to));
-                            if (step != null) {
-                                line.addSource(compileConstantExpression(line.getScope(), method, step));
-                            }
-                            line.addSource(compileConstantExpression(line.getScope(), method, from));
-
                             try {
-                                line.addSource(leftAssign(context, method, counter, true, false));
+                                while (iter.hasNext()) {
+                                    builder.addToken(iter.next());
+                                }
+                                if (builder.isEmpty()) {
+                                    throw new CompilerException("expecting variable", token.nextPosition());
+                                }
+                                with = builder.getRoot();
+
+                                int idx = 0;
+                                if (idx < with.getChildCount() && !(with.getChild(idx++) instanceof Spin2StatementNode.Index)) {
+                                    throw new CompilerException("syntax error", builder.getTokens());
+                                }
+                                if (idx < with.getChildCount() && !(with.getChild(idx++) instanceof Spin2StatementNode.Index)) {
+                                    throw new CompilerException("syntax error", builder.getTokens());
+                                }
+                                if (idx < with.getChildCount()) {
+                                    throw new CompilerException("syntax error", builder.getTokens());
+                                }
                             } catch (CompilerException e) {
+                                with = null;
                                 logMessage(e);
                             } catch (Exception e) {
-                                logMessage(new CompilerException(e, counter.getTokens()));
+                                with = null;
+                                logMessage(new CompilerException(e.getMessage(), builder.getTokens()));
                             }
-                            line.addSource(new Bytecode(line.getScope(), step != null ? Spin2Bytecode.bc_repeat_var_init : Spin2Bytecode.bc_repeat_var_init_1, "REPEAT"));
 
-                            Spin2MethodLine nextLine = new Spin2MethodLine(context);
-                            line.setData("next", nextLine);
+                            if (counter != null && with != null) {
+                                line.setData("pop", 16);
 
-                            line.addChild(loopLine);
-                            line.addChilds(compileStatement(new Context(context), method, line, node));
+                                Spin2MethodLine loopLine = new Spin2MethodLine(context);
 
-                            try {
-                                nextLine.addSource(leftAssign(context, method, counter, true, false));
-                            } catch (CompilerException e) {
-                                logMessage(e);
-                            } catch (Exception e) {
-                                logMessage(new CompilerException(e, counter.getTokens()));
+                                line.addSource(new Address(line.getScope(), new ContextLiteral(loopLine.getScope())));
+
+                                line.addSource(compileConstantExpression(line.getScope(), method, counter));
+                                try {
+                                    line.addSource(leftAssign(context, method, with, true, false));
+                                } catch (CompilerException e) {
+                                    logMessage(e);
+                                } catch (Exception e) {
+                                    logMessage(new CompilerException(e, counter.getTokens()));
+                                }
+                                line.addSource(new Bytecode(line.getScope(), Spin2Bytecode.bc_repeat_var_init_n, "REPEAT"));
+
+                                Spin2MethodLine nextLine = new Spin2MethodLine(context);
+                                line.setData("next", nextLine);
+
+                                line.addChild(loopLine);
+                                line.addChilds(compileStatement(new Context(context), method, line, node));
+
+                                try {
+                                    nextLine.addSource(leftAssign(context, method, with, true, false));
+                                } catch (CompilerException e) {
+                                    logMessage(e);
+                                } catch (Exception e) {
+                                    logMessage(new CompilerException(e, counter.getTokens()));
+                                }
+                                nextLine.addSource(new Bytecode(line.getScope(), Spin2Bytecode.bc_repeat_var_loop, "REPEAT_LOOP"));
+                                line.addChild(nextLine);
                             }
-                            nextLine.addSource(new Bytecode(line.getScope(), Spin2Bytecode.bc_repeat_var_loop, "REPEAT_LOOP"));
-                            line.addChild(nextLine);
-                        }
-                        else if (with != null) {
-                            line.setData("pop", Integer.valueOf(16));
-
-                            Spin2MethodLine loopLine = new Spin2MethodLine(context);
-
-                            line.addSource(new Address(line.getScope(), new ContextLiteral(loopLine.getScope())));
-
-                            line.addSource(compileConstantExpression(line.getScope(), method, counter));
-                            try {
-                                line.addSource(leftAssign(context, method, with, true, false));
-                            } catch (CompilerException e) {
-                                logMessage(e);
-                            } catch (Exception e) {
-                                logMessage(new CompilerException(e, counter.getTokens()));
-                            }
-                            line.addSource(new Bytecode(line.getScope(), Spin2Bytecode.bc_repeat_var_init_n, "REPEAT"));
-
-                            Spin2MethodLine nextLine = new Spin2MethodLine(context);
-                            line.setData("next", nextLine);
-
-                            line.addChild(loopLine);
-                            line.addChilds(compileStatement(new Context(context), method, line, node));
-
-                            try {
-                                nextLine.addSource(leftAssign(context, method, with, true, false));
-                            } catch (CompilerException e) {
-                                logMessage(e);
-                            } catch (Exception e) {
-                                logMessage(new CompilerException(e, counter.getTokens()));
-                            }
-                            nextLine.addSource(new Bytecode(line.getScope(), Spin2Bytecode.bc_repeat_var_loop, "REPEAT_LOOP"));
-                            line.addChild(nextLine);
                         }
                         else {
+                            Spin2StatementNode counter = null;
+
+                            try {
+                                if (builder.isEmpty()) {
+                                    throw new CompilerException("expecting expression", node.getStartToken().nextPosition());
+                                }
+                                counter = builder.getRoot();
+                            } catch (CompilerException e) {
+                                logMessage(e);
+                            } catch (Exception e) {
+                                logMessage(new CompilerException(e, builder.getTokens()));
+                            }
+
                             boolean skip = false;
                             try {
                                 Expression expression = buildConstantExpression(line.getScope(), counter);
@@ -2358,7 +2500,7 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                                 compileStatement(new Context(context), method, line, node);
                             }
                             else {
-                                line.setData("pop", Integer.valueOf(0));
+                                line.setData("pop", 0);
 
                                 Spin2MethodLine nextLine = new Spin2MethodLine(context);
                                 line.setData("next", nextLine);
@@ -2392,6 +2534,9 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                 if (previousLine == null || (!"REPEAT".equalsIgnoreCase(previousLine.getStatement()))) {
                     throw new CompilerException("misplaced " + token.getText().toLowerCase(), node);
                 }
+                if (!iter.hasNext()) {
+                    throw new CompilerException("expecting expression", token.nextPosition());
+                }
 
                 previousLine.getChilds().remove(previousLine.getData("loop"));
 
@@ -2404,11 +2549,16 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                 Spin2MethodLine conditionLine = new Spin2MethodLine(context);
 
                 Spin2TreeBuilder builder = new Spin2TreeBuilder(context);
-                while (iter.hasNext()) {
-                    builder.addToken(iter.next());
+                try {
+                    while (iter.hasNext()) {
+                        builder.addToken(iter.next());
+                    }
+                    conditionLine.addSource(compileBytecodeExpression(line.getScope(), method, builder.getRoot(), true));
+                } catch (CompilerException e) {
+                    throw e;
+                } catch (Exception e) {
+                    throw new CompilerException(e.getMessage(), builder.getTokens());
                 }
-                Spin2StatementNode statementNode = builder.getRoot();
-                conditionLine.addSource(compileConstantExpression(line.getScope(), method, statementNode));
 
                 if ("WHILE".equals(text)) {
                     conditionLine.addSource(new Jnz(previousLine.getScope(), new ContextLiteral(previousLine.getScope())));
@@ -2432,15 +2582,17 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
 
                 if (iter.hasNext()) {
                     Spin2TreeBuilder builder = new Spin2TreeBuilder(context);
-                    while (iter.hasNext()) {
-                        builder.addToken(iter.next());
-                    }
                     try {
+                        while (iter.hasNext()) {
+                            builder.addToken(iter.next());
+                        }
                         Expression expression = buildConstantExpression(line.getScope(), builder.getRoot());
                         level = Math.abs(expression.getNumber().intValue());
                         if (level < 1 || level > 15) {
                             logMessage(new CompilerException("next/quit level count must be from 1 to 15", builder.getTokens()));
                         }
+                    } catch (CompilerException e) {
+                        throw e;
                     } catch (Exception e) {
                         logMessage(new CompilerException("expecting constant expression", builder.getTokens()));
                     }
@@ -2497,17 +2649,25 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
             }
             else if ("CASE".equalsIgnoreCase(text)) {
                 line = new Spin2MethodLine(context, parent, text, node);
-                line.setData("pop", Integer.valueOf(8));
+                line.setData("pop", 8);
 
                 Spin2MethodLine endLine = new Spin2MethodLine(context);
                 line.addSource(new Address(line.getScope(), new ContextLiteral(endLine.getScope())));
 
                 Spin2TreeBuilder builder = new Spin2TreeBuilder(context);
-                while (iter.hasNext()) {
-                    builder.addToken(iter.next());
+                try {
+                    while (iter.hasNext()) {
+                        builder.addToken(iter.next());
+                    }
+                    if (builder.isEmpty()) {
+                        throw new CompilerException("expecting expression", node.getStartToken().nextPosition());
+                    }
+                    line.addSource(compileBytecodeExpression(context, method, builder.getRoot(), true));
+                } catch (CompilerException e) {
+                    logMessage(e);
+                } catch (Exception e) {
+                    logMessage(new CompilerException(e.getMessage(), builder.getTokens()));
                 }
-                Spin2StatementNode statementNode = builder.getRoot();
-                line.addSource(compileBytecodeExpression(context, method, statementNode, true));
 
                 boolean hasOther = false;
                 for (Node child : node.getChilds()) {
@@ -2536,19 +2696,29 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                         }
                         else {
                             builder = new Spin2TreeBuilder(context);
-                            builder.addToken(token);
-                            while (childIter.hasNext()) {
-                                token = childIter.next();
-                                if (":".equals(token.getText())) {
-                                    break;
+                            try {
+                                while (true) {
+                                    if (":".equals(token.getText())) {
+                                        break;
+                                    }
+                                    builder.addToken(token);
+                                    if (!childIter.hasNext()) {
+                                        break;
+                                    }
+                                    token = childIter.next();
                                 }
-                                builder.addToken(token);
+                                if (builder.isEmpty()) {
+                                    throw new CompilerException("expecting expression", token);
+                                }
+                                if (!":".equals(token.getText())) {
+                                    logMessage(new CompilerException("expecting ':'", token.nextPosition()));
+                                }
+                                compileCase(method, line, builder.getRoot(), caseLine);
+                            } catch (CompilerException e) {
+                                logMessage(e);
+                            } catch (Exception e) {
+                                logMessage(new CompilerException(e.getMessage(), builder.getTokens()));
                             }
-                            if (!":".equals(token.getText())) {
-                                logMessage(new CompilerException("expecting ':'", token));
-                            }
-                            statementNode = builder.getRoot();
-                            compileCase(method, line, statementNode, caseLine);
 
                             line.addChild(caseLine);
                         }
@@ -2570,22 +2740,27 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
             }
             else if ("CASE_FAST".equalsIgnoreCase(text)) {
                 line = new Spin2MethodLine(context, parent, text, node);
-                line.setData("pop", Integer.valueOf(4));
+                line.setData("pop", 4);
 
                 Spin2MethodLine endLine = new Spin2MethodLine(context);
                 line.addSource(new Address(line.getScope(), new ContextLiteral(endLine.getScope())));
 
                 Spin2TreeBuilder builder = new Spin2TreeBuilder(context);
-                while (iter.hasNext()) {
-                    builder.addToken(iter.next());
+                try {
+                    while (iter.hasNext()) {
+                        builder.addToken(iter.next());
+                    }
+                    line.addSource(compileBytecodeExpression(context, method, builder.getRoot(), true));
+                    line.addSource(new Bytecode(line.getScope(), Spin2Bytecode.bc_case_fast_init, "CASE_FAST"));
+                } catch (CompilerException e) {
+                    logMessage(e);
+                } catch (Exception e) {
+                    logMessage(new CompilerException(e.getMessage(), builder.getTokens()));
                 }
-                Spin2StatementNode statementNode = builder.getRoot();
-                line.addSource(compileBytecodeExpression(context, method, statementNode, true));
-                line.addSource(new Bytecode(line.getScope(), Spin2Bytecode.bc_case_fast_init, "CASE_FAST"));
 
                 int min = Integer.MAX_VALUE;
                 int max = Integer.MIN_VALUE;
-                Map<Integer, Spin2MethodLine> map = new TreeMap<Integer, Spin2MethodLine>();
+                Map<Integer, Spin2MethodLine> map = new TreeMap<>();
 
                 Spin2MethodLine doneLine = null;
                 Spin2MethodLine otherLine = null;
@@ -2615,28 +2790,38 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                         }
                         else {
                             builder = new Spin2TreeBuilder(context);
-                            builder.addToken(token);
-                            while (childIter.hasNext()) {
-                                token = childIter.next();
-                                if (":".equals(token.getText())) {
-                                    break;
+                            try {
+                                while (true) {
+                                    if (":".equals(token.getText())) {
+                                        break;
+                                    }
+                                    builder.addToken(token);
+                                    if (!childIter.hasNext()) {
+                                        break;
+                                    }
+                                    token = childIter.next();
                                 }
-                                builder.addToken(token);
-                            }
-                            if (!":".equals(token.getText())) {
-                                logMessage(new CompilerException("expecting ':'", token));
-                            }
-                            statementNode = builder.getRoot();
-                            for (Entry<Integer, Spin2MethodLine> entry : compileCaseFast(line, statementNode, caseLine).entrySet()) {
-                                if (map.containsKey(entry.getKey())) {
-                                    throw new CompilerException("index is not unique", builder.getTokens());
+                                if (builder.isEmpty()) {
+                                    throw new CompilerException("expecting expression", token);
                                 }
-                                map.put(entry.getKey(), entry.getValue());
-                                min = Math.min(min, entry.getKey().intValue());
-                                max = Math.max(max, entry.getKey().intValue());
-                                if ((max - min) > 255) {
-                                    throw new CompilerException("values must be within 255 of each other", builder.getTokens());
+                                if (!":".equals(token.getText())) {
+                                    logMessage(new CompilerException("expecting ':'", token.nextPosition()));
                                 }
+                                for (Entry<Integer, Spin2MethodLine> entry : compileCaseFast(line, builder.getRoot(), caseLine).entrySet()) {
+                                    if (map.containsKey(entry.getKey())) {
+                                        throw new CompilerException("index is not unique", builder.getTokens());
+                                    }
+                                    map.put(entry.getKey(), entry.getValue());
+                                    min = Math.min(min, entry.getKey());
+                                    max = Math.max(max, entry.getKey());
+                                    if ((max - min) > 255) {
+                                        throw new CompilerException("values must be within 255 of each other", builder.getTokens());
+                                    }
+                                }
+                            } catch (CompilerException e) {
+                                logMessage(e);
+                            } catch (Exception e) {
+                                logMessage(new CompilerException(e.getMessage(), builder.getTokens()));
                             }
                         }
                         if (childIter.hasNext()) {
@@ -2653,11 +2838,11 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
 
                 line.addSource(new Bytecode(line.getScope(), Constant.wrLong(min), String.format("FROM %d", min)));
                 line.addSource(new Bytecode(line.getScope(), Constant.wrWord(max - min + 1), String.format("TO %d", max)));
-                Context ref = line.getSource().get(line.getSource().size() - 1).getContext();
+                Context ref = line.getSource().getLast().getContext();
 
                 int index = min;
                 for (Entry<Integer, Spin2MethodLine> entry : map.entrySet()) {
-                    int target = entry.getKey().intValue();
+                    int target = entry.getKey();
                     while (index < target) {
                         line.addSource(new CaseFastJmp(ref, new ContextLiteral(otherLine != null ? otherLine.getScope() : doneLine.getScope())));
                         index++;
@@ -2680,9 +2865,8 @@ public class Spin2ObjectCompiler extends Spin2BytecodeCompiler {
                 while (iter.hasNext()) {
                     builder.addToken(iter.next());
                 }
-                Spin2StatementNode statementNode = builder.getRoot();
                 line = new Spin2MethodLine(context, parent, null, node);
-                line.addSource(compileBytecodeExpression(context, method, statementNode, false));
+                line.addSource(compileBytecodeExpression(context, method, builder.getRoot(), false));
             }
 
         } catch (CompilerException e) {

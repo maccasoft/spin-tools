@@ -243,6 +243,10 @@ public class Spin2TreeBuilder {
         return tokens;
     }
 
+    public boolean isEmpty() {
+        return tokens.isEmpty();
+    }
+
     public Spin2StatementNode getRoot() {
         Spin2StatementNode node = parseLevel(parseAtom(), 0, true);
 

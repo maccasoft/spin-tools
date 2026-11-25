@@ -1300,11 +1300,17 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
                 line = new Spin1MethodLine(context, parent, token.getText(), node);
                 if (iter.hasNext()) {
                     Spin1TreeBuilder builder = new Spin1TreeBuilder(context);
-                    while (iter.hasNext()) {
-                        builder.addToken(iter.next());
+                    try {
+                        while (iter.hasNext()) {
+                            builder.addToken(iter.next());
+                        }
+                        line.addSource(compileBytecodeExpression(context, method, builder.getRoot(), true));
+                        line.addSource(new Bytecode(line.getScope(), 0b00110001, text));
+                    } catch (CompilerException e) {
+                        throw e;
+                    } catch (Exception e) {
+                        throw new CompilerException(e.getMessage(), builder.getTokens());
                     }
-                    line.addSource(compileBytecodeExpression(context, method, builder.getRoot(), true));
-                    line.addSource(new Bytecode(line.getScope(), 0b00110001, text));
                 }
                 else {
                     line.addSource(new Bytecode(line.getScope(), 0b00110000, text));
@@ -1313,12 +1319,21 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
             else if ("IF".equals(text) || "IFNOT".equals(text)) {
                 line = new Spin1MethodLine(context, parent, token.getText(), node);
 
-                Spin1TreeBuilder builder = new Spin1TreeBuilder(context);
-                while (iter.hasNext()) {
-                    builder.addToken(iter.next());
+                if (!iter.hasNext()) {
+                    throw new CompilerException("expecting expression", token.nextPosition());
                 }
-                Spin1StatementNode statementNode = builder.getRoot();
-                line.addSource(compileBytecodeExpression(context, method, statementNode, true));
+
+                Spin1TreeBuilder builder = new Spin1TreeBuilder(context);
+                try {
+                    while (iter.hasNext()) {
+                        builder.addToken(iter.next());
+                    }
+                    line.addSource(compileBytecodeExpression(context, method, builder.getRoot(), true));
+                } catch (CompilerException e) {
+                    throw e;
+                } catch (Exception e) {
+                    throw new CompilerException(e.getMessage(), builder.getTokens());
+                }
 
                 Spin1MethodLine falseLine = new Spin1MethodLine(context);
                 if ("IF".equals(text)) {
@@ -1342,19 +1357,31 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
                 Spin1MethodLine falseLine = new Spin1MethodLine(context);
                 Spin1MethodLine exitLine = previousLine.getChilds().remove(previousLine.getChilds().size() - 1);
 
+                Spin1TreeBuilder builder = new Spin1TreeBuilder(context);
+                while (iter.hasNext()) {
+                    builder.addToken(iter.next());
+                }
+
                 if ("ELSEIF".equals(text) || "ELSEIFNOT".equals(text)) {
-                    Spin1TreeBuilder builder = new Spin1TreeBuilder(context);
-                    while (iter.hasNext()) {
-                        builder.addToken(iter.next());
+                    if (builder.isEmpty()) {
+                        throw new CompilerException("expecting expression", token.nextPosition());
                     }
-                    Spin1StatementNode statementNode = builder.getRoot();
-                    line.addSource(compileBytecodeExpression(context, method, statementNode, true));
-                    if ("ELSEIF".equals(text)) {
-                        line.addSource(new Jz(line.getScope(), new ContextLiteral(falseLine.getScope())));
+                    try {
+                        line.addSource(compileBytecodeExpression(context, method, builder.getRoot(), true));
+                        if ("ELSEIF".equals(text)) {
+                            line.addSource(new Jz(line.getScope(), new ContextLiteral(falseLine.getScope())));
+                        }
+                        else {
+                            line.addSource(new Jnz(line.getScope(), new ContextLiteral(falseLine.getScope())));
+                        }
+                    } catch (CompilerException e) {
+                        throw e;
+                    } catch (Exception e) {
+                        throw new CompilerException(e.getMessage(), builder.getTokens());
                     }
-                    else {
-                        line.addSource(new Jnz(line.getScope(), new ContextLiteral(falseLine.getScope())));
-                    }
+                }
+                else if (!builder.isEmpty()) {
+                    throw new CompilerException("expecting end of line", builder.getTokens());
                 }
 
                 line.addChilds(compileStatement(new Context(context), method, line, node));
@@ -1370,11 +1397,17 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
 
                 if (iter.hasNext()) {
                     Spin1TreeBuilder builder = new Spin1TreeBuilder(context);
-                    while (iter.hasNext()) {
-                        builder.addToken(iter.next());
+                    try {
+                        while (iter.hasNext()) {
+                            builder.addToken(iter.next());
+                        }
+                        line.addSource(compileBytecodeExpression(line.getScope(), method, builder.getRoot(), true));
+                        line.addSource(new Bytecode(line.getScope(), 0b00110011, text));
+                    } catch (CompilerException e) {
+                        throw e;
+                    } catch (Exception e) {
+                        throw new CompilerException(e.getMessage(), builder.getTokens());
                     }
-                    line.addSource(compileBytecodeExpression(line.getScope(), method, builder.getRoot(), true));
-                    line.addSource(new Bytecode(line.getScope(), 0b00110011, text));
                 }
                 else {
                     line.addSource(new Bytecode(line.getScope(), 0b00110010, text));
@@ -1393,11 +1426,19 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
                         line.setData("next", line);
 
                         Spin1TreeBuilder builder = new Spin1TreeBuilder(context);
-                        while (iter.hasNext()) {
-                            builder.addToken(iter.next());
+                        try {
+                            while (iter.hasNext()) {
+                                builder.addToken(iter.next());
+                            }
+                            if (builder.isEmpty()) {
+                                throw new CompilerException("expecting expression", token.nextPosition());
+                            }
+                            line.addSource(compileBytecodeExpression(line.getScope(), method, builder.getRoot(), true));
+                        } catch (CompilerException e) {
+                            throw e;
+                        } catch (Exception e) {
+                            throw new CompilerException(e.getMessage(), builder.getTokens());
                         }
-                        Spin1StatementNode statementNode = builder.getRoot();
-                        line.addSource(compileBytecodeExpression(line.getScope(), method, statementNode, true));
 
                         if ("WHILE".equalsIgnoreCase(token.getText())) {
                             line.addSource(new Jz(line.getScope(), new ContextLiteral(quitLine.getScope())));
@@ -1413,80 +1454,143 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
                         line.addChild(loopLine);
                     }
                     else {
-                        Spin1StatementNode counter = null;
-                        Spin1StatementNode from = null;
-                        Spin1StatementNode to = null;
-                        Spin1StatementNode step = null;
-
                         Spin1TreeBuilder builder = new Spin1TreeBuilder(context);
-                        builder.addToken(token);
-                        while (iter.hasNext()) {
-                            token = iter.next();
-                            if ("FROM".equalsIgnoreCase(token.getText())) {
+                        while (true) {
+                            if ("FROM".equalsIgnoreCase(token.getText()) || "TO".equalsIgnoreCase(token.getText()) || "STEP".equalsIgnoreCase(token.getText())) {
                                 break;
                             }
                             builder.addToken(token);
+                            if (!iter.hasNext()) {
+                                break;
+                            }
+                            token = iter.next();
                         }
-                        counter = builder.getRoot();
 
                         if ("FROM".equalsIgnoreCase(token.getText())) {
-                            builder = new Spin1TreeBuilder(context);
-                            while (iter.hasNext()) {
-                                token = iter.next();
-                                if ("TO".equalsIgnoreCase(token.getText())) {
-                                    break;
-                                }
-                                builder.addToken(token);
-                            }
-                            from = builder.getRoot();
+                            Spin1StatementNode counter = null;
+                            Spin1StatementNode from = null;
+                            Spin1StatementNode to = null;
+                            Spin1StatementNode step = null;
 
-                            if ("TO".equalsIgnoreCase(token.getText())) {
-                                builder = new Spin1TreeBuilder(context);
+                            try {
+                                if (builder.isEmpty()) {
+                                    throw new CompilerException("expecting variable", node.getStartToken().nextPosition());
+                                }
+                                counter = builder.getRoot();
+
+                                int idx = 0;
+                                if (idx < counter.getChildCount() && !(counter.getChild(idx++) instanceof Spin1StatementNode.Index)) {
+                                    throw new CompilerException("syntax error", builder.getTokens());
+                                }
+                                if (idx < counter.getChildCount() && !(counter.getChild(idx++) instanceof Spin1StatementNode.Index)) {
+                                    throw new CompilerException("syntax error", builder.getTokens());
+                                }
+                                if (idx < counter.getChildCount()) {
+                                    throw new CompilerException("syntax error", builder.getTokens());
+                                }
+                            } catch (CompilerException e) {
+                                counter = null;
+                                logMessage(e);
+                            } catch (Exception e) {
+                                counter = null;
+                                logMessage(new CompilerException(e.getMessage(), builder.getTokens()));
+                            }
+
+                            builder = new Spin1TreeBuilder(context);
+                            try {
+                                Token startToken = token;
                                 while (iter.hasNext()) {
                                     token = iter.next();
-                                    if ("STEP".equalsIgnoreCase(token.getText())) {
+                                    if ("TO".equalsIgnoreCase(token.getText()) || "STEP".equalsIgnoreCase(token.getText())) {
                                         break;
                                     }
                                     builder.addToken(token);
                                 }
-                                to = builder.getRoot();
+                                if (builder.isEmpty()) {
+                                    throw new CompilerException("expecting expression", startToken.nextPosition());
+                                }
+                                from = builder.getRoot();
+                            } catch (CompilerException e) {
+                                logMessage(e);
+                            } catch (Exception e) {
+                                logMessage(new CompilerException(e.getMessage(), builder.getTokens()));
+                            }
+
+                            if ("TO".equalsIgnoreCase(token.getText())) {
+                                builder = new Spin1TreeBuilder(context);
+                                try {
+                                    Token startToken = token;
+                                    while (iter.hasNext()) {
+                                        token = iter.next();
+                                        if ("STEP".equalsIgnoreCase(token.getText())) {
+                                            break;
+                                        }
+                                        builder.addToken(token);
+                                    }
+                                    if (builder.isEmpty()) {
+                                        throw new CompilerException("expecting expression", startToken.nextPosition());
+                                    }
+                                    to = builder.getRoot();
+                                } catch (CompilerException e) {
+                                    logMessage(e);
+                                } catch (Exception e) {
+                                    logMessage(new CompilerException(e.getMessage(), builder.getTokens()));
+                                }
 
                                 if ("STEP".equalsIgnoreCase(token.getText())) {
-                                    builder = new Spin1TreeBuilder(context);
-                                    while (iter.hasNext()) {
-                                        builder.addToken(iter.next());
+                                    try {
+                                        builder = new Spin1TreeBuilder(context);
+                                        while (iter.hasNext()) {
+                                            builder.addToken(iter.next());
+                                        }
+                                        if (builder.isEmpty()) {
+                                            throw new CompilerException("expecting expression", token.nextPosition());
+                                        }
+                                        step = builder.getRoot();
+                                    } catch (CompilerException e) {
+                                        logMessage(e);
+                                    } catch (Exception e) {
+                                        logMessage(new CompilerException(e.getMessage(), builder.getTokens()));
                                     }
-                                    step = builder.getRoot();
+                                }
+
+                                if (counter != null && from != null && to != null) {
+                                    line.addSource(compileBytecodeExpression(line.getScope(), method, from, true));
+
+                                    line.addSource(leftAssign(context, method, counter, false));
+
+                                    Spin1MethodLine nextLine = new Spin1MethodLine(context);
+                                    line.setData("next", nextLine);
+
+                                    Spin1MethodLine loopLine = new Spin1MethodLine(context);
+                                    line.addChild(loopLine);
+                                    line.addChilds(compileStatement(new Context(context), method, line, node));
+
+                                    if (step != null) {
+                                        nextLine.addSource(compileBytecodeExpression(line.getScope(), method, step, true));
+                                    }
+                                    nextLine.addSource(compileBytecodeExpression(line.getScope(), method, from, true));
+                                    nextLine.addSource(compileBytecodeExpression(line.getScope(), method, to, true));
+
+                                    nextLine.addSource(leftAssign(context, method, counter, true));
+                                    nextLine.addSource(new RepeatLoop(line.getScope(), step != null, new ContextLiteral(loopLine.getScope())));
+                                    line.addChild(nextLine);
                                 }
                             }
                         }
-
-                        if (from != null && to != null) {
-                            line.addSource(compileBytecodeExpression(line.getScope(), method, from, true));
-
-                            line.addSource(leftAssign(context, method, counter, false));
-
-                            Spin1MethodLine nextLine = new Spin1MethodLine(context);
-                            line.setData("next", nextLine);
-
-                            Spin1MethodLine loopLine = new Spin1MethodLine(context);
-                            line.addChild(loopLine);
-                            line.addChilds(compileStatement(new Context(context), method, line, node));
-
-                            if (step != null) {
-                                nextLine.addSource(compileBytecodeExpression(line.getScope(), method, step, true));
-                            }
-                            nextLine.addSource(compileBytecodeExpression(line.getScope(), method, from, true));
-                            nextLine.addSource(compileBytecodeExpression(line.getScope(), method, to, true));
-
-                            nextLine.addSource(leftAssign(context, method, counter, true));
-                            nextLine.addSource(new RepeatLoop(line.getScope(), step != null, new ContextLiteral(loopLine.getScope())));
-                            line.addChild(nextLine);
-                        }
                         else {
-                            line.addSource(compileBytecodeExpression(line.getScope(), method, counter, true));
-                            line.addSource(new Tjz(line.getScope(), new ContextLiteral(quitLine.getScope())));
-                            line.setData("pop", Integer.valueOf(0));
+                            if (builder.isEmpty()) {
+                                throw new CompilerException("expecting expression", node.getStartToken().nextPosition());
+                            }
+                            try {
+                                line.addSource(compileBytecodeExpression(line.getScope(), method, builder.getRoot(), true));
+                                line.addSource(new Tjz(line.getScope(), new ContextLiteral(quitLine.getScope())));
+                                line.setData("pop", 0);
+                            } catch (CompilerException e) {
+                                throw e;
+                            } catch (Exception e) {
+                                throw new CompilerException(e.getMessage(), builder.getTokens());
+                            }
 
                             Spin1MethodLine nextLine = new Spin1MethodLine(context);
                             line.setData("next", nextLine);
@@ -1519,6 +1623,9 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
                 if (previousLine == null || (!"REPEAT".equalsIgnoreCase(previousLine.getStatement()))) {
                     throw new CompilerException("misplaced " + token.getText().toLowerCase(), node);
                 }
+                if (!iter.hasNext()) {
+                    throw new CompilerException("expecting expression", token.nextPosition());
+                }
 
                 previousLine.getChilds().remove(previousLine.getData("loop"));
 
@@ -1531,10 +1638,16 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
                 Spin1MethodLine conditionLine = new Spin1MethodLine(context);
 
                 Spin1TreeBuilder builder = new Spin1TreeBuilder(context);
-                while (iter.hasNext()) {
-                    builder.addToken(iter.next());
+                try {
+                    while (iter.hasNext()) {
+                        builder.addToken(iter.next());
+                    }
+                    conditionLine.addSource(compileBytecodeExpression(line.getScope(), method, builder.getRoot(), true));
+                } catch (CompilerException e) {
+                    throw e;
+                } catch (Exception e) {
+                    throw new CompilerException(e.getMessage(), builder.getTokens());
                 }
-                conditionLine.addSource(compileBytecodeExpression(line.getScope(), method, builder.getRoot(), true));
 
                 if ("WHILE".equals(text)) {
                     conditionLine.addSource(new Jnz(previousLine.getScope(), new ContextLiteral(previousLine.getScope())));
@@ -1553,11 +1666,15 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
                 int pop = 0;
                 String key = text.toLowerCase();
 
+                if (iter.hasNext()) {
+                    logMessage(new CompilerException("expecting end of line", iter.next()));
+                }
+
                 line = new Spin1MethodLine(context, parent, text, node);
 
                 while (parent != null && parent.getData(key) == null) {
                     if (parent.getData("pop") != null) {
-                        pop += ((Integer) parent.getData("pop")).intValue();
+                        pop += (Integer) parent.getData("pop");
                     }
                     parent = parent.getParent();
                 }
@@ -1566,7 +1683,7 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
                 }
 
                 if ("QUIT".equals(text) && parent.getData("pop") != null) {
-                    pop += ((Integer) parent.getData("pop")).intValue();
+                    pop += (Integer) parent.getData("pop");
                 }
 
                 if (pop != 0) {
@@ -1585,7 +1702,7 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
                     line.addSource(new Jmp(line.getScope(), new ContextLiteral(nextLine.getScope())));
                 }
                 else {
-                    if (parent.getData("pop") != null && ((Integer) parent.getData("pop")).intValue() == 0) {
+                    if (parent.getData("pop") != null && (Integer) parent.getData("pop") == 0) {
                         line.addSource(new Jnz(line.getScope(), new ContextLiteral(nextLine.getScope())));
                     }
                     else {
@@ -1595,17 +1712,25 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
             }
             else if ("CASE".equalsIgnoreCase(text)) {
                 line = new Spin1MethodLine(context, parent, text, node);
-                line.setData("pop", Integer.valueOf(8));
+                line.setData("pop", 8);
 
                 Spin1MethodLine endLine = new Spin1MethodLine(context);
                 line.addSource(new Address(line.getScope(), new ContextLiteral(endLine.getScope())));
 
                 Spin1TreeBuilder builder = new Spin1TreeBuilder(context);
-                while (iter.hasNext()) {
-                    builder.addToken(iter.next());
+                try {
+                    while (iter.hasNext()) {
+                        builder.addToken(iter.next());
+                    }
+                    if (builder.isEmpty()) {
+                        throw new CompilerException("expecting expression", node.getStartToken().nextPosition());
+                    }
+                    line.addSource(compileBytecodeExpression(context, method, builder.getRoot(), true));
+                } catch (CompilerException e) {
+                    logMessage(e);
+                } catch (Exception e) {
+                    logMessage(new CompilerException(e.getMessage(), builder.getTokens()));
                 }
-                Spin1StatementNode statementNode = builder.getRoot();
-                line.addSource(compileBytecodeExpression(context, method, statementNode, true));
 
                 boolean hasOther = false;
                 for (Node child : node.getChilds()) {
@@ -1634,19 +1759,29 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
                         }
                         else {
                             builder = new Spin1TreeBuilder(context);
-                            builder.addToken(token);
-                            while (childIter.hasNext()) {
-                                token = childIter.next();
-                                if (":".equals(token.getText())) {
-                                    break;
+                            try {
+                                while (true) {
+                                    if (":".equals(token.getText())) {
+                                        break;
+                                    }
+                                    builder.addToken(token);
+                                    if (!childIter.hasNext()) {
+                                        break;
+                                    }
+                                    token = childIter.next();
                                 }
-                                builder.addToken(token);
+                                if (builder.isEmpty()) {
+                                    throw new CompilerException("expecting expression", token);
+                                }
+                                if (!":".equals(token.getText())) {
+                                    logMessage(new CompilerException("expecting ':'", token.nextPosition()));
+                                }
+                                compileCase(method, line, builder.getRoot(), caseLine);
+                            } catch (CompilerException e) {
+                                logMessage(e);
+                            } catch (Exception e) {
+                                logMessage(new CompilerException(e.getMessage(), builder.getTokens()));
                             }
-                            if (!":".equals(token.getText())) {
-                                logMessage(new CompilerException("expecting ':'", token));
-                            }
-                            statementNode = builder.getRoot();
-                            compileCase(method, line, statementNode, caseLine);
 
                             line.addChild(caseLine);
                         }
@@ -1672,9 +1807,8 @@ public class Spin1ObjectCompiler extends Spin1BytecodeCompiler {
                 while (iter.hasNext()) {
                     builder.addToken(iter.next());
                 }
-                Spin1StatementNode statementNode = builder.getRoot();
                 line = new Spin1MethodLine(context, parent, null, node);
-                line.addSource(compileBytecodeExpression(context, method, statementNode, false));
+                line.addSource(compileBytecodeExpression(context, method, builder.getRoot(), false));
             }
 
         } catch (CompilerException e) {

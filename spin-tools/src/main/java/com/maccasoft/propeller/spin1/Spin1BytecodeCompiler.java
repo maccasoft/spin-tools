@@ -101,20 +101,17 @@ public abstract class Spin1BytecodeCompiler extends Spin1PAsmCompiler {
         if (push && compiler.isFoldConstants() && !("-".equals(node.getText()) && node.getChildCount() == 1)) {
             try {
                 Expression expression = buildConstantExpression(context, node);
+                if (expression.isString()) {
+                    ByteArrayOutputStream os = new ByteArrayOutputStream();
+                    int[] s = expression.getStringValues();
+                    for (int i = 0; i < s.length; i++) {
+                        os.write((byte) s[i]);
+                    }
+                    os.write(0x00);
+                    Spin1Bytecode target = addStringData(new Bytecode(context, os.toByteArray(), "STRING".toUpperCase()));
+                    return Collections.singletonList(new MemoryRef(context, Bytecode.Size.Byte, false, Bytecode.Base.PBase, Bytecode.Op.Address, new ContextLiteral(target.getContext())));
+                }
                 if (expression.isConstant()) {
-                    if (!push) {
-                        logMessage(new CompilerException("expecting assignment", node.getTokens()));
-                    }
-                    if (expression.isString()) {
-                        ByteArrayOutputStream os = new ByteArrayOutputStream();
-                        int[] s = expression.getStringValues();
-                        for (int i = 0; i < s.length; i++) {
-                            os.write((byte) s[i]);
-                        }
-                        os.write(0x00);
-                        Spin1Bytecode target = addStringData(new Bytecode(context, os.toByteArray(), "STRING".toUpperCase()));
-                        return Collections.singletonList(new MemoryRef(context, Bytecode.Size.Byte, false, Bytecode.Base.PBase, Bytecode.Op.Address, new ContextLiteral(target.getContext())));
-                    }
                     return Collections.singletonList(new Constant(context, expression, compiler.isFastByteConstants()));
                 }
             } catch (Exception e) {

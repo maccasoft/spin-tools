@@ -9446,6 +9446,77 @@ class Spin2ObjectCompilerTest {
             """, compile(text));
     }
 
+    @Test
+    void testAbortExpressionError() {
+        String text = """
+            PUB main()
+            
+                abort a + 1
+            """;
+
+        CompilerException result = Assertions.assertThrows(CompilerException.class, () -> compile(text));
+        Assertions.assertEquals("test.spin2: 3:10 : error : undefined symbol a", result.toString());
+    }
+
+    @Test
+    void testMissingIfExpression() {
+        String text = """
+            PUB main()
+            
+                if
+            """;
+
+        CompilerException result = Assertions.assertThrows(CompilerException.class, () -> compile(text));
+        Assertions.assertEquals("test.spin2: 3:6 : error : expecting expression", result.toString());
+    }
+
+    @Test
+    void testElseExpressionError() {
+        String text = """
+            PUB main() | a
+            
+                if a == 1
+                else if a == 2
+            """;
+
+        CompilerException result = Assertions.assertThrows(CompilerException.class, () -> compile(text));
+        Assertions.assertEquals("test.spin2: 4:9 : error : expecting end of line", result.toString());
+    }
+
+    @Test
+    void testMissingRepeatWhileUntilExpression() {
+        CompilerException result;
+
+        result = Assertions.assertThrows(CompilerException.class, () -> compile("""
+            PUB main()
+            
+                repeat while
+            """));
+        Assertions.assertEquals("test.spin2: 3:16 : error : expecting expression", result.toString());
+        result = Assertions.assertThrows(CompilerException.class, () -> compile("""
+            PUB main()
+            
+                repeat while a > 0
+            """));
+        Assertions.assertEquals("test.spin2: 3:17 : error : undefined symbol a", result.toString());
+
+        result = Assertions.assertThrows(CompilerException.class, () -> compile("""
+            PUB main()
+            
+                repeat
+                while
+            """));
+        Assertions.assertEquals("test.spin2: 4:9 : error : expecting expression", result.toString());
+
+        result = Assertions.assertThrows(CompilerException.class, () -> compile("""
+            PUB main()
+            
+                repeat
+                while a > 1
+            """));
+        Assertions.assertEquals("test.spin2: 4:10 : error : undefined symbol a", result.toString());
+    }
+
     String compile(String text) throws Exception {
         return compile(text, false);
     }
