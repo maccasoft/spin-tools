@@ -387,6 +387,8 @@ public class SourceEditor {
                         ((ModifyListener) l[i]).modifyText(e);
                     }
                 }
+                overview.disposePopup();
+                disposePopup();
             }
         });
 
@@ -498,12 +500,8 @@ public class SourceEditor {
                 int stateMask = e.stateMask;
 
                 if ((e.keyCode & hoverDocModifiers) != 0 && (stateMask & hoverDocModifiers) == hoverDocModifiers) {
-                    if (popupWindow != null) {
-                        popupWindow.dispose();
-                        popupWindow = null;
-                        popupMouseBounds = null;
-                        styledText.setFocus();
-                    }
+                    disposePopup();
+                    styledText.setFocus();
                 }
 
                 if ((e.keyCode & hyperlinkModifiers) != 0) {
@@ -711,11 +709,7 @@ public class SourceEditor {
                 }
 
                 if (hoverTarget != null) {
-                    if (popupWindow != null) {
-                        popupWindow.dispose();
-                        popupWindow = null;
-                        popupMouseBounds = null;
-                    }
+                    disposePopup();
 
                     final SourceElement element = hoverTarget;
                     display.asyncExec(new Runnable() {
@@ -743,9 +737,7 @@ public class SourceEditor {
 
                 if (popupWindow != null) {
                     if (popupMouseBounds != null && !popupMouseBounds.contains(e.x, e.y)) {
-                        popupWindow.dispose();
-                        popupWindow = null;
-                        popupMouseBounds = null;
+                        disposePopup();
                         styledText.setFocus();
                     }
                     return;
@@ -1361,14 +1353,7 @@ public class SourceEditor {
         });
 
         styledText.addListener(SWT.Deactivate, event -> {
-
-            if (popupWindow != null) {
-                popupWindow.dispose();
-                popupWindow = null;
-                popupMouseBounds = null;
-            }
-            mousePosition = null;
-
+            disposePopup();
         });
 
         container.setTabList(new Control[] {
@@ -3182,6 +3167,15 @@ public class SourceEditor {
             NavigationTarget target = new NavigationTarget(line, 0);
             fireNavigateToEvent(target);
         }
+    }
+
+    public void disposePopup() {
+        if (popupWindow != null) {
+            popupWindow.dispose();
+            popupWindow = null;
+            popupMouseBounds = null;
+        }
+        mousePosition = null;
     }
 
 }

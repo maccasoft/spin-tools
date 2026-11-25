@@ -190,11 +190,7 @@ public class OverviewRuler {
         });
 
         styledText.addListener(SWT.Deactivate, event -> {
-
-            if (popupWindow != null) {
-                popupWindow.dispose();
-                popupWindow = null;
-            }
+            disposePopup();
         });
 
         GridData layoutData = new GridData(SWT.FILL, SWT.FILL, false, true);
@@ -203,6 +199,13 @@ public class OverviewRuler {
 
         errorColor = ColorRegistry.getColor(0xFE, 0x2D, 0x98);
         warningColor = ColorRegistry.getColor(0xF2, 0xBF, 0x57);
+    }
+
+    public void disposePopup() {
+        if (popupWindow != null) {
+            popupWindow.dispose();
+            popupWindow = null;
+        }
     }
 
     public void setErrorHighlight(int line, String message) {
