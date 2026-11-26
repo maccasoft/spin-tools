@@ -125,7 +125,7 @@ import com.maccasoft.propeller.spinc.CTokenMarker;
 public class SpinTools {
 
     public static final String APP_TITLE = "Spin Tools IDE";
-    public static final String APP_VERSION = "0.58.0";
+    public static final String APP_VERSION = "0.58.1";
 
     Display display;
     Shell shell;
